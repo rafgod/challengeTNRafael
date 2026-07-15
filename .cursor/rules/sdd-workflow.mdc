@@ -1,0 +1,28 @@
+---
+description: Flujo Spec-Driven Development
+alwaysApply: true
+---
+
+# SDD — challengeTNRafael
+
+## Antes de implementar
+1. Leer `@specs/<feature>/spec.md` (o preguntar si no existe)
+2. Si no hay spec: proponer una a partir de `specs/_template/spec.md` y esperar confirmación
+3. Usar Plan Mode si hay ambigüedad en contratos, errores o scope
+4. No inventar APIs, campos JSON, status codes ni errores fuera de la spec
+5. Respetar arquitectura hexagonal de `AGENTS.md`
+6. Seguir patrones canónicos existentes (`handler.go`, usecases, tests con testify)
+
+## Si la spec está incompleta
+- Falta path/método HTTP, shape JSON, mapeo error→status, o out of scope → **preguntar**; no asumir
+- No “completar” la API con endpoints CRUD extra, auth, ni DB “por utilidad”
+
+## Al implementar
+- Contratos de `specs/` son la fuente de verdad
+- Dependencias hacia adentro: domain/usecase no importan adapters ni `net/http`
+- Tests que cubran cada acceptance criterion observable
+
+## Al terminar
+1. Verificar uno a uno los acceptance criteria de la spec
+2. Dejar tests verdes (`go test ./...`)
+3. No committear salvo que el usuario lo pida

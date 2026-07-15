@@ -1,0 +1,322 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-challengeTNRafael-orch",
+    "name": "challengeTNRafael — Orchestration API",
+    "description": "Colección para probar la API de orquestación (merchant transactions).\n\nPrerequisitos:\n1. `docker compose up` en merchant-transactions-api (json-server :8080, Numerator :3000)\n2. `go run ./cmd/api` en challengeTNRafael (default :8090)\n\nVariables:\n- `baseUrl` — API de orquestación\n- `transactionId` / `receivableId` — se autocompletan tras Create Transaction",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090"
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "receivableId",
+      "value": ""
+    },
+    {
+      "key": "correlationId",
+      "value": "postman-req-001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness check. Esperado: 200 `{\"status\":\"ok\"}`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "POST Create Transaction (debit_card)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.transaction && body.transaction.id) {",
+                  "    pm.collectionVariables.set('transactionId', body.transaction.id);",
+                  "  }",
+                  "  if (body.receivable && body.receivable.id) {",
+                  "    pm.collectionVariables.set('receivableId', body.receivable.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"100.00\",\n  \"description\": \"Remera Negra M\",\n  \"method\": \"debit_card\",\n  \"cardNumber\": \"4111111111111111\",\n  \"cardHolderName\": \"Simplenube Store\",\n  \"cardExpirationDate\": \"04/28\",\n  \"cardCvv\": \"222\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "Crea transaction + receivable.\n- debit_card → fee 2%, status `paid`, create_date D+0\n- Guarda `transactionId` y `receivableId` en variables de colección.\nEsperado: 201"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Transaction (credit_card)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.transaction && body.transaction.id) {",
+                  "    pm.collectionVariables.set('transactionId', body.transaction.id);",
+                  "  }",
+                  "  if (body.receivable && body.receivable.id) {",
+                  "    pm.collectionVariables.set('receivableId', body.receivable.id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"250.00\",\n  \"description\": \"Remera Blanca W\",\n  \"method\": \"credit_card\",\n  \"cardNumber\": \"4111111111119999\",\n  \"cardHolderName\": \"Simplenube Store\",\n  \"cardExpirationDate\": \"09/29\",\n  \"cardCvv\": \"321\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "credit_card → fee 4% sobre cualquier value, status `waiting_funds`, fecha D+30.\nEjemplo 250.00 → discount 10.00, total 240.00.\nEsperado: 201"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Transaction (invalid — value 0)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"0\",\n  \"description\": \"Invalid\",\n  \"method\": \"debit_card\",\n  \"cardNumber\": \"4111111111111111\",\n  \"cardHolderName\": \"Store\",\n  \"cardExpirationDate\": \"04/28\",\n  \"cardCvv\": \"222\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "Caso negativo: value ≤ 0. Esperado: 400"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Create Transaction (invalid — method)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"100.00\",\n  \"description\": \"Invalid method\",\n  \"method\": \"cash\",\n  \"cardNumber\": \"4111111111111111\",\n  \"cardHolderName\": \"Store\",\n  \"cardExpirationDate\": \"04/28\",\n  \"cardCvv\": \"222\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "Caso negativo: method inválido. Esperado: 400"
+          },
+          "response": []
+        },
+        {
+          "name": "GET List Transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions"]
+            },
+            "description": "Lista todas las transactions. Esperado: 200 array"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Transaction by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "{{transactionId}}"]
+            },
+            "description": "Detalle por ID (usar tras Create). Esperado: 200.\nSin ID / inexistente → 404"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Transaction by ID (not found)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/missing-id",
+              "host": ["{{baseUrl}}"],
+              "path": ["transactions", "missing-id"]
+            },
+            "description": "Caso negativo. Esperado: 404 `{\"error\":\"transaction not found\"}`"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Receivables",
+      "item": [
+        {
+          "name": "GET List Receivables",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/receivables",
+              "host": ["{{baseUrl}}"],
+              "path": ["receivables"]
+            },
+            "description": "Lista todas las receivables. Esperado: 200 array"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Receivable by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/receivables/{{receivableId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["receivables", "{{receivableId}}"]
+            },
+            "description": "Detalle por ID (usar tras Create). Esperado: 200"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Receivable by ID (not found)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Correlation-ID",
+                "value": "{{correlationId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/receivables/missing-id",
+              "host": ["{{baseUrl}}"],
+              "path": ["receivables", "missing-id"]
+            },
+            "description": "Caso negativo. Esperado: 404 `{\"error\":\"receivable not found\"}`"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

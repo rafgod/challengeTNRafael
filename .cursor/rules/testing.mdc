@@ -1,0 +1,13 @@
+---
+description: Convenciones de testing con testify
+globs: "**/*_test.go"
+alwaysApply: false
+---
+
+# Testing — challengeTNRafael
+
+- Tabla de casos cuando haya ≥2 escenarios similares
+- `require` para precondiciones; `assert` para resultados
+- Use cases: mockear ports outbound (gomock o fakes en memoria)
+- Adapters HTTP: `httptest` + handler real cableado
+- Un test = un comportamiento observable (status, error, estado)

@@ -1,0 +1,16 @@
+---
+description: Convenciones Go y arquitectura hexagonal
+globs: "**/*.go"
+alwaysApply: false
+---
+
+# Go — challengeTNRafael
+
+- Paquetes en minúsculas; exports claros
+- Domain/usecase no importan `adapters` ni `net/http`
+- Casos de uso dependen de interfaces en `ports`
+- Errores de dominio tipados; no panics en flujos normales
+- Preferir `context.Context` en operaciones I/O
+- Nombres: `NewX`, verbos en métodos de servicio (`Create`, `Get`, `List`)
+- Patrones canónicos: `internal/adapters/http/handler.go`, `internal/application/usecase/task.go`, `internal/domain/task.go`
+- Nueva feature HTTP: extender el mismo `Handler`/`Routes`, no inventar routers o frameworks
